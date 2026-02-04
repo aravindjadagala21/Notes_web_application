@@ -64,7 +64,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
       >
         <div className="text-center mb-8">
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Create Account</h1>
-          <p className="text-slate-500 mt-2">Start your collaborative journey today</p>
+
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">

@@ -5,6 +5,7 @@ import { connectDB } from '@/lib/db/connectDB';
 import Note from '@/lib/db/models/Note';
 import jwt from 'jsonwebtoken';
 import NoteCard from '@/components/NoteCard'; 
+import Navbar from '@/components/navbar';
 export default async function HomePage() {
   const cookieStore = await cookies();
   const token = cookieStore.get('auth_token')?.value;
@@ -24,7 +25,10 @@ export default async function HomePage() {
   }
 
   return (
+    <>
+     <Navbar/>
     <div className="p-8 max-w-5xl mx-auto">
+     
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {notes.map((note: any) => (
           <NoteCard key={note._id.toString()} note={JSON.parse(JSON.stringify(note))} />
@@ -37,5 +41,6 @@ export default async function HomePage() {
         )}
       </div>
     </div>
+    </>
   );
 }

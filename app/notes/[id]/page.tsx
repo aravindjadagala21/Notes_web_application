@@ -18,21 +18,31 @@ export default function EditNote({ params }: EditNoteProps) {
 
   useEffect(() => {
     const fetchNote = async () => {
-      try {
-        const res = await fetch(`/api/notes/${id}`);
-        if (!res.ok) {
-          if (res.status === 401) router.push('/login');
-          throw new Error("Failed to fetch note");
-        }
-        const data: Note = await res.json();
-        setNote(data);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
+  try {
+    const res = await fetch(`/api/notes/${id}`);
+    
+    if (!res.ok) {
+      // Logic for better error messaging
+      const errorBody = await res.json().catch(() => ({})); 
+      console.error(`Status: ${res.status}`, errorBody);
 
+      if (res.status === 401) {
+        alert("Session expired. Redirecting to login...");
+        router.push('/login');
+        return;
+      }
+      
+      throw new Error(errorBody.message || "Failed to fetch note");
+    }
+
+    const data: Note = await res.json();
+    setNote(data);
+  } catch (err: any) {
+    console.error("Fetch Error:", err.message);
+  } finally {
+    setLoading(false);
+  }
+};
     if (id) fetchNote();
   }, [id, router]);
 
