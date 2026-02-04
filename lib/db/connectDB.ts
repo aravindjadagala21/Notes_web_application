@@ -33,7 +33,7 @@ export async function connectDB(): Promise<typeof mongoose> {
     };
 
     cached.promise = mongoose.connect(DB_URI, opts).then((mongoose) => {
-      console.log("✅ New MongoDB connection established");
+      console.log("New MongoDB connection established");
       return mongoose;
     });
   }
