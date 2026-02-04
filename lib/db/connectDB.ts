@@ -14,7 +14,6 @@ interface MongooseCache {
 }
 
 declare global {
-  // eslint-disable-next-line no-var
   var mongoose: MongooseCache | undefined;
 }
 
@@ -33,7 +32,6 @@ export async function connectDB(): Promise<typeof mongoose> {
       bufferCommands: false,
     };
 
-    // We assign the promise here, but we wrap the actual connection logic
     cached.promise = mongoose.connect(DB_URI, opts).then((mongoose) => {
       console.log("✅ New MongoDB connection established");
       return mongoose;
@@ -41,14 +39,11 @@ export async function connectDB(): Promise<typeof mongoose> {
   }
 
   try {
-    // Wait for the promise to resolve
     cached.conn = await cached.promise;
   } catch (error) {
-    // ❌ If connection fails, clear the promise so the next request can try again
     cached.promise = null;
     console.error("❌ MongoDB connection error:", error);
-    throw error; // Re-throw to let the calling function handle the UI state
-  }
+    throw error;   }
 
   return cached.conn;
 }

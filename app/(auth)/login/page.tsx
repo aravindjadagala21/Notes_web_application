@@ -18,7 +18,7 @@ export default function LoginPage() {
 
  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError(""); // Clear previous errors
+    setError(""); 
 
     if (!form.emailOrUsername || !form.password) {
       return setError("Please fill in all fields");

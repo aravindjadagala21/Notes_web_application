@@ -5,7 +5,6 @@ import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-/* ================== Utils ================== */
 const isValidEmail = (email: string): boolean =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
@@ -26,13 +25,12 @@ export default function SignupPage() {
   const validate = () => {
     const newErrors: any = {};
     if (!isValidEmail(form.email)) newErrors.email = "Please enter a valid email";
-    // if (!isStrongPassword(form.password)) newErrors.password = "Password is too weak";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setErrors({}); // Clear previous errors
+    setErrors({}); 
     if (!validate()) return;
 
     setLoading(true);
@@ -46,11 +44,9 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
       const data = await res.json().catch(() => ({ error: "Network error" }));
 
       if (!res.ok) {
-        // Matches the 'error' key sent by your signup route
         throw new Error(data.error || "Signup failed");
       }
 
-      // Successful signup
       router.push("/login"); 
     } catch (err: any) {
       setErrors({ server: err.message });

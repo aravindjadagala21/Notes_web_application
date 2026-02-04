@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import { connectDB } from '@/lib/db/connectDB';
-import { User } from '@/lib/db/models/Users';
+import Users from '@/lib/db/models/Users';
 
 export async function GET() {
   try {
@@ -15,11 +15,10 @@ export async function GET() {
       return NextResponse.json({ authenticated: false }, { status: 401 });
     }
 
-    // Verify the token
     const decoded: any = jwt.verify(token, process.env.JWT_SECRET as string);
 
     await connectDB();
-    const user = await User.findById(decoded.userId).select('-password');
+    const user = await Users.findById(decoded.userId).select('-password');
 
     if (!user) {
       return NextResponse.json({ authenticated: false }, { status: 401 });
