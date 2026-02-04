@@ -2,194 +2,118 @@
 
 import { useState, ChangeEvent, FormEvent } from "react";
 import { motion } from "framer-motion";
-import { FcGoogle } from "react-icons/fc";
-import { FaFacebook } from "react-icons/fa";
 import { useRouter } from "next/navigation";
-
-interface SignupForm {
-  username: string;
-  email: string;
-  password: string;
-}
+import Link from "next/link";
 
 /* ================== Utils ================== */
 const isValidEmail = (email: string): boolean =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
 const isStrongPassword = (password: string): boolean =>
-  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(
-    password
-  );
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(password);
 
-/* ================== Component ================== */
 export default function SignupPage() {
   const router = useRouter();
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [errors, setErrors] = useState<any>({});
+  const [loading, setLoading] = useState(false);
 
-  const [form, setForm] = useState<SignupForm>({
-    username: "",
-    email: "",
-    password: "",
-  });
-
-  const [errors, setErrors] = useState<Partial<SignupForm>>({});
-  const [serverError, setServerError] = useState<string>("");
-  const [loading, setLoading] = useState<boolean>(false);
-
-  /* ================== Handlers ================== */
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-
-    setForm((prev) => ({ ...prev, [name]: value }));
-    setErrors((prev) => ({ ...prev, [name]: undefined }));
-    setServerError("");
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    setErrors((prev: any) => ({ ...prev, [e.target.name]: "" }));
   };
 
-  const validateForm = (): boolean => {
-    const newErrors: Partial<SignupForm> = {};
-
-    if (form.username.trim().length < 6) {
-      newErrors.username = "Username must be at least 6 characters";
-    }
-
-    if (!isValidEmail(form.email)) {
-      newErrors.email = "Invalid email address";
-    }
-
-    if (!isStrongPassword(form.password)) {
-      newErrors.password =
-        "Password must be 8+ chars with uppercase, lowercase, number & symbol";
-    }
-
+  const validate = () => {
+    const newErrors: any = {};
+    if (!isValidEmail(form.email)) newErrors.email = "Please enter a valid email";
+    // if (!isStrongPassword(form.password)) newErrors.password = "Password is too weak";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
-
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setErrors({}); // Clear previous errors
+    if (!validate()) return;
 
-    if (!validateForm()) return;
-
+    setLoading(true);
     try {
-      setLoading(true);
-
-      /* ---------- Signup ---------- */
-      const signupRes = await fetch("/api/auth/signup", {
+      const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
 
-      const signupData = await signupRes.json();
+      const data = await res.json().catch(() => ({ error: "Network error" }));
 
-      if (!signupRes.ok) {
-        throw new Error(signupData.error || "Signup failed");
+      if (!res.ok) {
+        // Matches the 'error' key sent by your signup route
+        throw new Error(data.error || "Signup failed");
       }
 
-      /* ---------- Auto Login ---------- */
-      const loginRes = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          emailOrUsername: form.email,
-          password: form.password,
-        }),
-        credentials: "include",
-      });
-
-      const loginData = await loginRes.json();
-
-      if (!loginRes.ok) {
-        throw new Error(loginData.message || "Login failed");
-      }
-
-      router.push("/profile");
-    } catch {
-      setServerError("Something went wrong. Please try again.");
+      // Successful signup
+      router.push("/login"); 
+    } catch (err: any) {
+      setErrors({ server: err.message });
     } finally {
       setLoading(false);
     }
   };
 
-  /* ================== UI ================== */
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 40 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6 }}
-      className="min-h-[91vh] flex items-center justify-center bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-600 px-4"
-    >
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 md:px-10">
-        <h1 className="text-3xl font-bold text-center text-gray-800">
-          Create Account
-        </h1>
-        <p className="text-center text-gray-500 mb-6">
-          Join Ticbook and start booking
-        </p>
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full max-w-md bg-white rounded-3xl shadow-xl p-8 border border-slate-100"
+      >
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Create Account</h1>
+          <p className="text-slate-500 mt-2">Start your collaborative journey today</p>
+        </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <input
-            name="username"
-            value={form.username}
-            onChange={handleChange}
-            placeholder="Username"
-            className="input"
-          />
-          {errors.username && (
-            <p className="error-text">{errors.username}</p>
-          )}
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-slate-400 uppercase ml-1">Email Address</label>
+            <input
+              name="email"
+              type="email"
+              placeholder="name@example.com"
+              className={`w-full px-4 py-3 rounded-2xl bg-slate-50 border ${errors.email ? 'border-red-300' : 'border-slate-200'} focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all outline-none`}
+              onChange={handleChange}
+            />
+            {errors.email && <p className="text-[10px] text-red-500 font-bold ml-1">{errors.email}</p>}
+          </div>
 
-          <input
-            name="email"
-            value={form.email}
-            onChange={handleChange}
-            type="email"
-            placeholder="Email"
-            className="input"
-          />
-          {errors.email && <p className="error-text">{errors.email}</p>}
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-slate-400 uppercase ml-1">Secure Password</label>
+            <input
+              name="password"
+              type="password"
+              placeholder="••••••••"
+              className={`w-full px-4 py-3 rounded-2xl bg-slate-50 border ${errors.password ? 'border-red-300' : 'border-slate-200'} focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all outline-none`}
+              onChange={handleChange}
+            />
+            {errors.password ? (
+               <p className="text-[10px] text-red-500 font-medium leading-tight p-1">{errors.password}</p>
+            ) : (
+               <p className="text-[10px] text-slate-400 p-1">Use 8+ characters with symbols & numbers</p>
+            )}
+          </div>
 
-          <input
-            name="password"
-            value={form.password}
-            onChange={handleChange}
-            type="password"
-            placeholder="Password"
-            className="input"
-          />
-          {errors.password && (
-            <p className="error-text">{errors.password}</p>
-          )}
+          {errors.server && <p className="text-xs font-medium text-red-500 text-center">{errors.server}</p>}
 
           <button
             disabled={loading}
-            className="w-full py-3 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 transition disabled:opacity-60"
+            className="w-full py-4 bg-emerald-600 text-white rounded-2xl font-bold shadow-lg shadow-emerald-200 hover:bg-emerald-700 transition-all active:scale-[0.98] disabled:opacity-70"
           >
-            {loading ? "Creating account..." : "Sign Up"}
+            {loading ? "Creating..." : "Create Free Account"}
           </button>
-
-          {serverError && (
-            <p className="text-sm text-red-600 text-center">{serverError}</p>
-          )}
         </form>
 
-        <div className="flex items-center gap-4 my-6">
-          <div className="flex-1 h-px bg-gray-300" />
-          <span className="text-sm text-gray-500">OR</span>
-          <div className="flex-1 h-px bg-gray-300" />
-        </div>
-
-        <div className="space-y-3">
-          <button className="social-btn">
-            <FcGoogle className="text-2xl" />
-            Sign up with Google
-          </button>
-
-          <button className="social-btn">
-            <FaFacebook className="text-2xl text-blue-600" />
-            Sign up with Facebook
-          </button>
-        </div>
-      </div>
-    </motion.div>
+        <p className="text-center text-sm text-slate-500 mt-8">
+          Already have an account? <Link href="/login" className="text-emerald-600 font-bold hover:underline">Login here</Link>
+        </p>
+      </motion.div>
+    </div>
   );
 }

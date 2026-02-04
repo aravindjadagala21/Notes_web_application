@@ -1,36 +1,16 @@
-import { NextResponse } from "next/server";
-import redis from "@/lib/redis";
-import { cookies } from "next/headers";
-import jwt from "jsonwebtoken";
-export async function POST(){
-    try{
-        const cookieStore =await cookies()
-        const refreshToken = cookieStore.get("refreshToken")?.value
-        if(refreshToken){
-            const payload = jwt.verify(refreshToken,process.env.REFRESH_TOKEN_SECRET!)as { userId: string };
-            await redis.del(`refresh:${payload.userId}`);
-        }
-        const response = NextResponse.json({ success: true });
+import { NextResponse } from 'next/server';
+import { serialize } from 'cookie';
 
-    response.cookies.set("accessToken", "", {
-      httpOnly: true,
-      maxAge: 0,
-      path: "/",
-    });
+export async function POST() {
+  const cookie = serialize('auth_token', '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    expires: new Date(0), // Sets expiration to the past to delete it
+    path: '/',
+  });
 
-    response.cookies.set("refreshToken", "", {
-      httpOnly: true,
-      maxAge: 0,
-      path: "/",
-    });
-
-    return response;
-    }catch (error) {
-      console.log(error)
-    return NextResponse.json(
-      { message: "Logout failed" },
-      { status: 500 }
-    );
-  }
-
+  const response = NextResponse.json({ message: "Logged out" });
+  response.headers.set('Set-Cookie', cookie);
+  return response;
 }

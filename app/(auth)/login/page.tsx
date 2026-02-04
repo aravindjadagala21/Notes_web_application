@@ -2,149 +2,100 @@
 
 import { motion } from "framer-motion";
 import { useState, ChangeEvent, FormEvent } from "react";
-import { FcGoogle } from "react-icons/fc";
-import { FaFacebook } from "react-icons/fa";
 import { useRouter } from "next/navigation";
-
-interface LoginForm {
-  emailOrUsername: string;
-  password: string;
-}
+import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
-
-  const [form, setForm] = useState<LoginForm>({
-    emailOrUsername: "",
-    password: "",
-  });
-
+  const [form, setForm] = useState({ emailOrUsername: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  function handleChange(e: ChangeEvent<HTMLInputElement>) {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
     setError("");
-  }
+  };
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setError(""); // Clear previous errors
 
     if (!form.emailOrUsername || !form.password) {
-      setError("Both fields are required");
-      return;
+      return setError("Please fill in all fields");
     }
 
+    setLoading(true);
     try {
-      setLoading(true);
-
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
         credentials: "include",
       });
-
-      const data = await res.json();
+   const data = await res.json().catch(() => ({ message: "Server error" }));
 
       if (!res.ok) {
-        setError(data.message || "Invalid credentials");
-        return;
-      }  
-    // await signIn("credentials", {
-    //   redirect: true,
-    //   emailOrUsername: form.emailOrUsername,
-    //   password: form.password,
-    //   callbackUrl: "/profile",
-    // });
+         throw new Error(data.message || "Invalid credentials");
+      }
 
-      router.push("/profile");
-    } catch (err) {
-       if (err instanceof Error) {
-    console.error(err.message);
-  }
-      setError("Something went wrong. Please try again.",);
+     router.push("/");
+      router.refresh(); 
+    } catch (err: any) {
+       setError(err.message || "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
-  }
+  };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 40 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6 }}
-      className="min-h-[91vh] flex items-center justify-center bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 px-4"
-    >
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-4 md:px-10">
-        <h1 className="text-3xl font-bold text-center text-gray-800 mb-2">
-          Welcome Back
-        </h1>
-        <p className="text-center text-gray-500 mb-6">
-          Login to your Ticbook account
-        </p>
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="w-full max-w-md bg-white rounded-3xl shadow-xl p-8 border border-slate-100"
+      >
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Welcome Back</h1>
+          <p className="text-slate-500 mt-2">Log in to sync your notes to the cloud</p>
+        </div>
 
-        <form className="space-y-4" onSubmit={handleSubmit}>
-          <input
-            name="emailOrUsername"
-            value={form.emailOrUsername}
-            onChange={handleChange}
-            type="text"
-            placeholder="Username or Email"
-            className="w-full px-4 py-3 rounded-xl border focus:ring-2 focus:ring-indigo-500 outline-none"
-          />
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-slate-400 uppercase ml-1">Account</label>
+            <input
+              name="emailOrUsername"
+              type="text"
+              placeholder="Username or Email"
+              className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none"
+              onChange={handleChange}
+            />
+          </div>
 
-          <input
-            name="password"
-            value={form.password}
-            onChange={handleChange}
-            type="password"
-            placeholder="Password"
-            className="w-full px-4 py-3 rounded-xl border focus:ring-2 focus:ring-indigo-500 outline-none"
-          />
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-slate-400 uppercase ml-1">Password</label>
+            <input
+              name="password"
+              type="password"
+              placeholder="••••••••"
+              className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none"
+              onChange={handleChange}
+            />
+          </div>
 
-          {error && (
-            <p className="text-sm text-red-600 text-center">{error}</p>
-          )}
+          {error && <p className="text-xs font-medium text-red-500 text-center">{error}</p>}
 
           <button
-            type="submit"
             disabled={loading}
-            className="w-full py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition disabled:opacity-60"
+            className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition-all active:scale-[0.98] disabled:opacity-70"
           >
-            {loading ? "Logging in..." : "Login"}
+            {loading ? "Verifying..." : "Login"}
           </button>
         </form>
 
-        <div className="flex items-center gap-4 my-6">
-          <div className="flex-1 h-px bg-gray-300" />
-          <span className="text-sm text-gray-500">OR</span>
-          <div className="flex-1 h-px bg-gray-300" />
-        </div>
-
-        <div className="space-y-3">
-          <button className="w-full flex items-center justify-center gap-3 py-3 rounded-xl border hover:bg-gray-100 transition">
-            <FcGoogle className="text-2xl" />
-            Continue with Google
-          </button>
-
-          <button className="w-full flex items-center justify-center gap-3 py-3 rounded-xl border hover:bg-gray-100 transition">
-            <FaFacebook className="text-2xl text-blue-600" />
-            Continue with Facebook
-          </button>
-        </div>
-
-        <p className="text-center text-sm text-gray-500 mt-6">
-          Don’t have an account?{" "}
-          <span
-            onClick={() => router.push("/signup")}
-            className="text-indigo-600 font-semibold cursor-pointer"
-          >
-            Sign up
-          </span>
+        <p className="text-center text-sm text-slate-500 mt-8">
+          New to notes? <Link href="/signup" className="text-indigo-600 font-bold hover:underline">Create an account</Link>
         </p>
-      </div>
-    </motion.div>
+      </motion.div>
+    </div>
   );
 }
